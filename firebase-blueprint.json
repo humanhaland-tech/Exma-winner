@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "StudyPack": {
+      "title": "StudyPack",
+      "description": "An analyzed textbook or notes chapter pack powering Strict Grader, 60s Voice Viva, 3-Strike Survival, and PDF summary export.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Chapter or topic title extracted from the scanned notes."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["AUTO", "ENGLISH"],
+          "description": "Language preference chosen during scan."
+        },
+        "detectedLanguage": {
+          "type": "string",
+          "description": "Human-readable detected language of the scanned notes."
+        },
+        "detectedLanguageCode": {
+          "type": "string",
+          "description": "BCP-47 locale tag for TTS and SpeechRecognizer binding (e.g., en-US, hi-IN, ml-IN)."
+        },
+        "extractedReferenceNotes": {
+          "type": "string",
+          "description": "Compact 400-800 word structured summary of all definitions, formulas, and key facts from the scanned pages."
+        },
+        "keyConcepts": {
+          "type": "array",
+          "description": "Key facts and concepts extracted from the page."
+        },
+        "strictDefinitions": {
+          "type": "array",
+          "description": "Array of term and strict exam-grade definition maps."
+        },
+        "writtenQuestions": {
+          "type": "array",
+          "description": "Three written exam questions with marks (3 or 5) and official marking keywords."
+        },
+        "survivalQuestions": {
+          "type": "array",
+          "description": "Eight active-recall 4-option multiple choice questions with 1-line corrections."
+        },
+        "weakSpots": {
+          "type": "array",
+          "description": "Accumulated weak spots exposed across Voice Viva, Strict Grader, and Survival sessions."
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Whether the student bookmarked this study pack."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "lastStudiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "languageMode",
+        "detectedLanguage",
+        "detectedLanguageCode",
+        "extractedReferenceNotes",
+        "keyConcepts",
+        "strictDefinitions",
+        "writtenQuestions",
+        "survivalQuestions",
+        "weakSpots",
+        "bookmarked",
+        "createdAt",
+        "updatedAt",
+        "lastStudiedAt"
+      ]
+    },
+    "UserProgressStats": {
+      "title": "UserProgressStats",
+      "description": "Per-user XP, daily study streak, and activity history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "totalXp": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastActiveDate": { "type": "string" },
+        "activeDates": { "type": "array" },
+        "sessionsCompleted": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "totalXp",
+        "currentStreak",
+        "longestStreak",
+        "lastActiveDate",
+        "activeDates",
+        "sessionsCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/studyPacks/{packId}": {
+      "schema": { "$ref": "#/entities/StudyPack" },
+      "description": "Saved ExamZero Study Packs scoped to the authenticated user."
+    },
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProgressStats" },
+      "description": "User gamification stats document (docId = 'stats') storing XP and daily streak."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ExamZero",
+  "description": "AI exam trainer that turns a single photo of textbook notes into strict handwritten grading, 60-second voice viva, and 3-strike survival drills.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

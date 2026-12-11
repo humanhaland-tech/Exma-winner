@@ -1,0 +1,136 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStudyPack(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+             data.languageMode in ['AUTO', 'ENGLISH'] &&
+             data.detectedLanguage is string && data.detectedLanguage.size() >= 1 && data.detectedLanguage.size() <= 60 &&
+             data.detectedLanguageCode is string && data.detectedLanguageCode.size() >= 2 && data.detectedLanguageCode.size() <= 20 &&
+             data.extractedReferenceNotes is string && data.extractedReferenceNotes.size() <= 16000 &&
+             data.keyConcepts is list && data.keyConcepts.size() <= 24 &&
+             (data.keyConcepts.size() == 0 || data.keyConcepts[0] is string) &&
+             data.strictDefinitions is list && data.strictDefinitions.size() <= 24 &&
+             (data.strictDefinitions.size() == 0 || data.strictDefinitions[0] is map) &&
+             data.writtenQuestions is list && data.writtenQuestions.size() >= 1 && data.writtenQuestions.size() <= 6 &&
+             data.writtenQuestions[0] is map &&
+             data.survivalQuestions is list && data.survivalQuestions.size() >= 1 && data.survivalQuestions.size() <= 12 &&
+             data.survivalQuestions[0] is map &&
+             data.weakSpots is list && data.weakSpots.size() <= 40 &&
+             (data.weakSpots.size() == 0 || data.weakSpots[0] is string) &&
+             data.bookmarked is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             data.lastStudiedAt is timestamp && data.lastStudiedAt <= request.time;
+    }
+
+    function isValidUserProgressStats(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.currentStreak is int && data.currentStreak >= 0 && data.currentStreak <= 10000 &&
+             data.longestStreak is int && data.longestStreak >= 0 && data.longestStreak <= 10000 &&
+             data.lastActiveDate is string && data.lastActiveDate.size() <= 16 &&
+             data.activeDates is list && data.activeDates.size() <= 366 &&
+             (data.activeDates.size() == 0 || data.activeDates[0] is string) &&
+             data.sessionsCompleted is int && data.sessionsCompleted >= 0 && data.sessionsCompleted <= 1000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/studyPacks/{packId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(packId);
+      allow list: if isOwner(userId) && isValidId(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(packId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'languageMode', 'detectedLanguage',
+                         'detectedLanguageCode', 'extractedReferenceNotes', 'keyConcepts',
+                         'strictDefinitions', 'writtenQuestions', 'survivalQuestions',
+                         'weakSpots', 'bookmarked', 'createdAt', 'updatedAt', 'lastStudiedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'languageMode', 'detectedLanguage',
+                         'detectedLanguageCode', 'extractedReferenceNotes', 'keyConcepts',
+                         'strictDefinitions', 'writtenQuestions', 'survivalQuestions',
+                         'weakSpots', 'bookmarked', 'createdAt', 'updatedAt', 'lastStudiedAt'
+                       ]) &&
+                       isValidStudyPack(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidId(packId) &&
+                       isValidStudyPack(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['weakSpots', 'lastStudiedAt', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'weakSpots', 'lastStudiedAt', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(packId);
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && isValidId(userId) && docId == 'stats';
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       docId == 'stats' &&
+                       incoming().keys().hasAll([
+                         'userId', 'totalXp', 'currentStreak', 'longestStreak',
+                         'lastActiveDate', 'activeDates', 'sessionsCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'totalXp', 'currentStreak', 'longestStreak',
+                         'lastActiveDate', 'activeDates', 'sessionsCompleted',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProgressStats(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       docId == 'stats' &&
+                       isValidUserProgressStats(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'totalXp', 'currentStreak', 'longestStreak',
+                         'lastActiveDate', 'activeDates', 'sessionsCompleted',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId) && docId == 'stats';
+    }
+  }
+}
